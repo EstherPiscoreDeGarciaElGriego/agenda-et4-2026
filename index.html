@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Educativa 2026 - ET N°4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; }
+        .bg-et4 { background-color: #2d6a4f; }
+        .day-box { min-height: 110px; border: 1px solid #e2e8f0; background: white; cursor: pointer; transition: 0.2s; }
+        .day-box:hover { border-color: #2d6a4f; box-shadow: inset 0 0 0 1px #2d6a4f; }
+        .marker-bimestre { border-bottom: 5px solid #d946ef; }
+        .marker-hoy { outline: 2px solid #2d6a4f; outline-offset: -2px; }
+        .btn-sel { border: 1px solid #cbd5e1; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-sel.active { background: #2d6a4f; color: white; border-color: #2d6a4f; }
+        .modal { background: rgba(0,0,0,0.7); display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+        .modal.active { display: flex; }
+    </style>
+</head>
+<body>
+
+    <header class="bg-et4 text-white p-6 shadow-md">
+        <div class="max-w-6xl mx-auto flex items-center gap-4">
+            <div class="bg-white text-et4 rounded-full w-12 h-12 flex items-center justify-center font-bold text-xl">ET4</div>
+            <div>
+                <h1 class="text-xl font-bold uppercase tracking-tight">E.T. N°4 República del Líbano</h1>
+                <p class="text-xs opacity-90 uppercase font-semibold">Agenda Digital 2026</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4">
+        <div class="flex justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm">
+            <button onclick="cambiarMes(-1)" class="hover:bg-slate-100 p-2 rounded-full transition">◀ Anterior</button>
+            <h2 id="mesTit" class="text-xl font-bold uppercase tracking-widest text-slate-700"></h2>
+            <button onclick="cambiarMes(1)" class="hover:bg-slate-100 p-2 rounded-full transition">Siguiente ▶</button>
+        </div>
+
+        <div id="calendar" class="grid grid-cols-7 gap-1 bg-slate-200 p-1 rounded-xl overflow-hidden shadow-inner"></div>
+        
+        <div class="mt-4 flex flex-wrap gap-4 justify-center text-[10px] font-bold uppercase text-slate-500">
+            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-white border border-slate-300 rounded"></span> Libre</div>
+            <div class="flex items-center gap-1"><span class="w-3 h-3 bg-blue-100 rounded"></span> Con Actividad</div>
+            <div class="flex items-center gap-1"><span class="w-3 h-3 border-b-4 border-magenta-500"></span> Fin Bimestre</div>
+        </div>
+    </main>
+
+    <div id="modalCarga" class="modal">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+            <div class="p-4 border-b bg-slate-50 flex justify-between items-center">
+                <span class="font-bold text-et4 uppercase tracking-tighter">Nueva Reserva de Espacio</span>
+                <button onclick="cerrarModal()" class="text-2xl text-slate-400 hover:text-slate-600">&times;</button>
+            </div>
+            
+            <form id="formAgenda" class="p-6 space-y-4 overflow-y-auto">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">Fecha Seleccionada</label>
+                        <input type="date" id="fFecha" class="w-full border-b-2 border-slate-200 p-2 focus:border-et4 outline-none transition" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">Hora de Inicio</label>
+                        <input type="time" id="fHora" class="w-full border-b-2 border-slate-200 p-2 focus:border-et4 outline-none transition" value="07:45" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase block mb-2">Rol del Solicitante</label>
+                    <div id="gRol" class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-sel active" onclick="seleccionar(this, 'gRol')">Profesor/es</button>
+                        <button type="button" class="btn-sel" onclick="seleccionar(this, 'gRol')">Conducción</button>
+                        <button type="button" class="btn-sel" onclick="seleccionar(this, 'gRol')">DOE / Tutoría</button>
+                    </div>
+                </div>
+
+                <input type="text" id="fNombre" class="w-full border-b-2 border-slate-200 p-2 focus:border-et4 outline-none" placeholder="Nombre y Apellido Responsable" required>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <select id="fAnio" class="border p-2 rounded bg-slate-50 text-sm" required><option value="">Año</option><option>1°</option><option>2°</option><option>3°</option><option>4°</option><option>5°</option><option>6°</option></select>
+                    <select id="fDiv" class="border p-2 rounded bg-slate-50 text-sm" required><option value="">División</option><option>1ª</option><option>2ª</option><option>3ª</option><option>4ª</option><option>5ª</option><option>6ª</option></select>
+                </div>
+
+                <input type="text" id="fMat" class="w-full border-b-2 border-slate-200 p-2 focus:border-et4 outline-none" placeholder="Materia o Nombre del Proyecto" required>
+
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase block mb-2">Tipo de Actividad</label>
+                    <div id="gCat" class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-sel active" onclick="seleccionar(this, 'gCat')">Clase/Taller</button>
+                        <button type="button" class="btn-sel" onclick="seleccionar(this, 'gCat')">Evaluación</button>
+                        <button type="button" class="btn-sel" onclick="seleccionar(this, 'gCat')">Acto/Salida</button>
+                    </div>
+                </div>
+
+                <textarea id="fObs" class="w-full border p-2 rounded bg-slate-50 text-sm" placeholder="Observaciones (ej: Carrito de Netbooks, Laboratorio...)" rows="2"></textarea>
+
+                <button type="submit" id="btnG" class="w-full bg-et4 text-white py-4 rounded-xl font-bold shadow-lg hover:shadow-xl active:scale-[0.98] transition-all">CONFIRMAR RESERVA</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. PEGA TU URL DE GOOGLE AQUÍ ---
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0y7DQNjQ3Ji4mSuQ45zduIdTyNTBnLP8pTRD14-o00bOFIxfmyqhYrQM-LLV-mDKQ/exec";
+
+        let nav = new Date(); // Hoy
+        if(nav.getFullYear() < 2026) nav = new Date(2026, 0, 1); // Forzar inicio en 2026 si estamos antes
+
+        let eventos = [];
+        const hitos = { "2026-04-30": "Cierre 1° Bimestre", "2026-07-17": "Cierre 1° Cuat.", "2026-12-18": "Fin de Clases" };
+
+        function seleccionar(btn, grupoId) {
+            document.querySelectorAll(`#${grupoId} .btn-sel`).forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        async function cargarDatos() {
+            try {
+                const res = await fetch(SCRIPT_URL);
+                eventos = await res.json();
+                render();
+            } catch(e) { console.error("Error cargando datos", e); render(); }
+        }
+
+        function render() {
+            const grid = document.getElementById('calendar');
+            const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            document.getElementById('mesTit').innerText = `${meses[nav.getMonth()]} ${nav.getFullYear()}`;
+            
+            grid.innerHTML = ["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"].map(d => 
+                `<div class="text-[10px] font-bold text-slate-500 text-center py-3 bg-slate-50">${d}</div>`
+            ).join('');
+
+            const ini = new Date(nav.getFullYear(), nav.getMonth(), 1).getDay();
+            const fin = new Date(nav.getFullYear(), nav.getMonth() + 1, 0).getDate();
+
+            for(let i=0; i<ini; i++) grid.innerHTML += `<div class="bg-slate-50/50"></div>`;
+
+            for(let d=1; d<=fin; d++) {
+                // Formateo de fecha ISO (YYYY-MM-DD) para evitar conflictos de zona horaria
+                const fStr = `${nav.getFullYear()}-${(nav.getMonth()+1).toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`;
+                const evsDia = eventos.filter(e => e.fecha === fStr);
+                const esHito = hitos[fStr];
+                const esHoy = new Date().toISOString().split('T')[0] === fStr;
+
+                grid.innerHTML += `
+                    <div class="day-box p-1 ${esHito ? 'marker-bimestre' : ''} ${evsDia.length ? 'bg-blue-50' : ''} ${esHoy ? 'marker-hoy' : ''}" 
+                         onclick="abrirConFecha('${fStr}')">
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-bold ${esHoy ? 'text-et4' : 'text-slate-400'}">${d}</span>
+                            ${esHito ? '<span class="text-[6px] bg-magenta-500 text-white px-1 rounded-sm">HITO</span>' : ''}
+                        </div>
+                        <div class="mt-1 space-y-0.5 overflow-hidden">
+                            ${evsDia.slice(0, 3).map(e => `
+                                <div class="bg-et4 text-white text-[7px] px-1 py-0.5 rounded-sm truncate">
+                                    ${e.hora} - ${e.materia}
+                                </div>
+                            `).join('')}
+                            ${evsDia.length > 3 ? `<p class="text-[7px] text-et4 font-bold text-center">+${evsDia.length-3} más</p>` : ''}
+                        </div>
+                    </div>`;
+            }
+        }
+
+        function abrirConFecha(f) {
+            document.getElementById('fFecha').value = f;
+            document.getElementById('modalCarga').classList.add('active');
+        }
+
+        function cerrarModal() { document.getElementById('modalCarga').classList.remove('active'); }
+        function cambiarMes(n) { nav.setMonth(nav.getMonth() + n); render(); }
+
+        document.getElementById('formAgenda').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnG');
+            btn.innerText = "PROCESANDO...";
+            btn.disabled = true;
+
+            const datos = {
+                fecha: document.getElementById('fFecha').value,
+                hora: document.getElementById('fHora').value,
+                rol: document.querySelector('#gRol .active').innerText,
+                nombre: document.getElementById('fNombre').value,
+                curso: document.getElementById('fAnio').value,
+                division: document.getElementById('fDiv').value,
+                area: "General", // Campo simplificado
+                materia: document.getElementById('fMat').value,
+                categoria: document.querySelector('#gCat .active').innerText,
+                observaciones: document.getElementById('fObs').value
+            };
+
+            try {
+                await fetch(SCRIPT_URL, { 
+                    method: 'POST', 
+                    mode: 'no-cors', 
+                    body: JSON.stringify(datos) 
+                });
+                alert("Reserva registrada correctamente en la planilla.");
+                cerrarModal();
+                location.reload();
+            } catch(error) {
+                alert("Error al guardar. Verificá la conexión.");
+                btn.innerText = "CONFIRMAR RESERVA";
+                btn.disabled = false;
+            }
+        };
+
+        cargarDatos();
+    </script>
+</body>
+</html>
